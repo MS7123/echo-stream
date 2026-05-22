@@ -1,0 +1,23 @@
+{
+  "name": "echo-stream",
+  "version": "1.0.0",
+  "description": "以B站音源为核心的Windows端音乐播放器",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@electron-toolkit/utils": "^4.0.0",
+    "@tailwindcss/vite": "^4.1.12",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "electron": "^34.5.0",
+    "electron-vite": "^3.0.3",
+    "tailwindcss": "^4.1.12",
+    "vite": "^6.3.5"
+  }
+}
