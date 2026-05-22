@@ -1,0 +1,309 @@
+request url:
+https://api.bilibili.com/x/v3/fav/resource/list?media_id=3933759730&pn=1&ps=40&keyword=&order=mtime&type=0&tid=0&platform=web&web_location=333.1387
+
+
+响应
+{
+    "code": 0,
+    "message": "OK",
+    "ttl": 1,
+    "data": {
+        "info": {
+            "id": 3933759730,
+            "fid": 39337597,
+            "mid": 172506430,
+            "attr": 22,
+            "title": "古风dj",
+            "cover": "http://i2.hdslb.com/bfs/archive/348a51dd9beb9c331eea50cfa6639aaf82e8961b.jpg",
+            "upper": {
+                "mid": 172506430,
+                "name": "星个瓶",
+                "face": "https://i1.hdslb.com/bfs/face/92a74e2c748744d4ce39174a4706e48bbe038f0c.jpg",
+                "followed": false,
+                "vip_type": 1,
+                "vip_statue": 0
+            },
+            "cover_type": 2,
+            "cnt_info": {
+                "collect": 0,
+                "play": 42,
+                "thumb_up": 0,
+                "share": 0
+            },
+            "type": 11,
+            "intro": "",
+            "ctime": 1770980629,
+            "mtime": 1770980629,
+            "state": 0,
+            "fav_state": 0,
+            "like_state": 0,
+            "media_count": 7,
+            "is_top": false,
+            "is_kid_playlist": false,
+            "kid_playlist_desc": ""
+        },
+        "medias": [
+            {
+                "id": 116284243057370,
+                "type": 2,
+                "title": "《精卫｜空灵鼓》\"万物终归向海 何必衔木石来\"",
+                "cover": "http://i2.hdslb.com/bfs/archive/348a51dd9beb9c331eea50cfa6639aaf82e8961b.jpg",
+                "intro": "《精卫｜空灵鼓》\"万物终归向海 何必衔木石来\"",
+                "page": 1,
+                "duration": 191,
+                "upper": {
+                    "mid": 296465852,
+                    "name": "我爱吃派大星",
+                    "face": "https://i2.hdslb.com/bfs/face/6853fa3af2f07acdcf19bcb6fd62631876fe46e5.jpg",
+                    "jump_link": ""
+                },
+                "attr": 0,
+                "cnt_info": {
+                    "collect": 42813,
+                    "play": 793434,
+                    "danmaku": 116,
+                    "vt": 0,
+                    "play_switch": 0,
+                    "reply": 0,
+                    "view_text_1": "79.3万"
+                },
+                "link": "bilibili://video/116284243057370",
+                "ctime": 1774357097,
+                "pubtime": 1774357097,
+                "fav_time": 1777452942,
+                "bv_id": "BV19bQrBNE1D",
+                "bvid": "BV19bQrBNE1D",
+                "season": null,
+                "ogv": null,
+                "ugc": {
+                    "first_cid": 36945661882
+                },
+                "media_list_link": "bilibili://music/playlist/playpage/4106266130?page_type=3\u0026oid=116284243057370\u0026otype=2"
+            },
+            {
+                "id": 116181969213521,
+                "type": 2,
+                "title": "\"隐去了离别 提笔却难写\"",
+                "cover": "http://i2.hdslb.com/bfs/archive/e65a877cbf2f4296e3ce3cca5f64f4461374c6a7.jpg",
+                "intro": "\"隐去了离别 提笔却难写\"",
+                "page": 1,
+                "duration": 197,
+                "upper": {
+                    "mid": 296465852,
+                    "name": "我爱吃派大星",
+                    "face": "https://i2.hdslb.com/bfs/face/6853fa3af2f07acdcf19bcb6fd62631876fe46e5.jpg",
+                    "jump_link": ""
+                },
+                "attr": 0,
+                "cnt_info": {
+                    "collect": 1820,
+                    "play": 92595,
+                    "danmaku": 1,
+                    "vt": 0,
+                    "play_switch": 0,
+                    "reply": 0,
+                    "view_text_1": "9.3万"
+                },
+                "link": "bilibili://video/116181969213521",
+                "ctime": 1772796436,
+                "pubtime": 1772796436,
+                "fav_time": 1773849564,
+                "bv_id": "BV1umPWzVE44",
+                "bvid": "BV1umPWzVE44",
+                "season": null,
+                "ogv": null,
+                "ugc": {
+                    "first_cid": 36500735040
+                },
+                "media_list_link": "bilibili://music/playlist/playpage/4106266130?page_type=3\u0026oid=116181969213521\u0026otype=2"
+            },
+            {
+                "id": 115984199456389,
+                "type": 2,
+                "title": "“我为你唱一曲 忘忧的战局~”|《青衣dj》0.95x",
+                "cover": "http://i1.hdslb.com/bfs/archive/04f78b3b8d35656e7c331f5e1bd24d58494826b3.jpg",
+                "intro": "🎵 正在播放：《青衣dj》0.95x\n🎤歌手：草莓酱\n*【如有侵权，告知会立即删除】",
+                "page": 1,
+                "duration": 255,
+                "upper": {
+                    "mid": 523063259,
+                    "name": "一支yuuu",
+                    "face": "https://i2.hdslb.com/bfs/face/1436bcbbeae4c725bfb1afa7191b7a47805775eb.jpg",
+                    "jump_link": ""
+                },
+                "attr": 0,
+                "cnt_info": {
+                    "collect": 58153,
+                    "play": 1689596,
+                    "danmaku": 504,
+                    "vt": 0,
+                    "play_switch": 0,
+                    "reply": 0,
+                    "view_text_1": "168.9万"
+                },
+                "link": "bilibili://video/115984199456389",
+                "ctime": 1769778660,
+                "pubtime": 1769817600,
+                "fav_time": 1773499726,
+                "bv_id": "BV16j6qBBEdh",
+                "bvid": "BV16j6qBBEdh",
+                "season": null,
+                "ogv": null,
+                "ugc": {
+                    "first_cid": 35712732074
+                },
+                "media_list_link": "bilibili://music/playlist/playpage/4106266130?page_type=3\u0026oid=115984199456389\u0026otype=2"
+            },
+            {
+                "id": 116062112780475,
+                "type": 2,
+                "title": "已失效视频",
+                "cover": "http://i0.hdslb.com/bfs/archive/be27fd62c99036dce67efface486fb0a88ffed06.jpg",
+                "intro": "🎵 正在播放：《我本将心向明月dj》0.98x\n🎤歌手：王朝1982/朱旭BooBoo\n*【如有侵权，告知会立即删除】",
+                "page": 1,
+                "duration": 162,
+                "upper": {
+                    "mid": 523063259,
+                    "name": "一支yuuu",
+                    "face": "https://i2.hdslb.com/bfs/face/1436bcbbeae4c725bfb1afa7191b7a47805775eb.jpg",
+                    "jump_link": ""
+                },
+                "attr": 1,
+                "cnt_info": {
+                    "collect": 93807,
+                    "play": 3131817,
+                    "danmaku": 549,
+                    "vt": 0,
+                    "play_switch": 0,
+                    "reply": 0,
+                    "view_text_1": "313.1万"
+                },
+                "link": "bilibili://video/116062112780475",
+                "ctime": 1770967681,
+                "pubtime": 1771027200,
+                "fav_time": 1773498999,
+                "bv_id": "BV1SUcjzmEDz",
+                "bvid": "BV1SUcjzmEDz",
+                "season": null,
+                "ogv": null,
+                "ugc": {
+                    "first_cid": 36031499493
+                },
+                "media_list_link": "bilibili://music/playlist/playpage/4106266130?page_type=3\u0026oid=116062112780475\u0026otype=2"
+            },
+            {
+                "id": 116002520044714,
+                "type": 2,
+                "title": "\"别辜负眼前季节\"",
+                "cover": "http://i1.hdslb.com/bfs/archive/9000aa15ec48d7a61dee953e706b18b4061bbbb9.jpg",
+                "intro": "\"别辜负眼前季节\"",
+                "page": 1,
+                "duration": 205,
+                "upper": {
+                    "mid": 296465852,
+                    "name": "我爱吃派大星",
+                    "face": "https://i2.hdslb.com/bfs/face/6853fa3af2f07acdcf19bcb6fd62631876fe46e5.jpg",
+                    "jump_link": ""
+                },
+                "attr": 0,
+                "cnt_info": {
+                    "collect": 39979,
+                    "play": 1260889,
+                    "danmaku": 163,
+                    "vt": 0,
+                    "play_switch": 0,
+                    "reply": 0,
+                    "view_text_1": "126万"
+                },
+                "link": "bilibili://video/116002520044714",
+                "ctime": 1770058229,
+                "pubtime": 1770078000,
+                "fav_time": 1770980827,
+                "bv_id": "BV1veFMzwEqe",
+                "bvid": "BV1veFMzwEqe",
+                "season": null,
+                "ogv": null,
+                "ugc": {
+                    "first_cid": 35781347073
+                },
+                "media_list_link": "bilibili://music/playlist/playpage/4106266130?page_type=3\u0026oid=116002520044714\u0026otype=2"
+            },
+            {
+                "id": 115010516817202,
+                "type": 2,
+                "title": "“同志  听说磁场又弱了.”|《鸳鸯戏dj》|“砚上三五笔 落墨鹧鸪啼.”",
+                "cover": "http://i0.hdslb.com/bfs/archive/de1f7d68ed61cf6ec431b4b504db14b7cf8da23a.jpg",
+                "intro": "🎵 正在播放：《鸳鸯戏dj》\n🎤歌手：等什么君\n*【如有侵权，告知会立即删除】",
+                "page": 1,
+                "duration": 168,
+                "upper": {
+                    "mid": 523063259,
+                    "name": "一支yuuu",
+                    "face": "https://i2.hdslb.com/bfs/face/1436bcbbeae4c725bfb1afa7191b7a47805775eb.jpg",
+                    "jump_link": ""
+                },
+                "attr": 0,
+                "cnt_info": {
+                    "collect": 91892,
+                    "play": 3623967,
+                    "danmaku": 883,
+                    "vt": 0,
+                    "play_switch": 0,
+                    "reply": 0,
+                    "view_text_1": "362.3万"
+                },
+                "link": "bilibili://video/115010516817202",
+                "ctime": 1754921300,
+                "pubtime": 1755041400,
+                "fav_time": 1770980642,
+                "bv_id": "BV1gMb5zLEh8",
+                "bvid": "BV1gMb5zLEh8",
+                "season": null,
+                "ogv": null,
+                "ugc": {
+                    "first_cid": 31630100898
+                },
+                "media_list_link": "bilibili://music/playlist/playpage/4106266130?page_type=3\u0026oid=115010516817202\u0026otype=2"
+            },
+            {
+                "id": 115082709175448,
+                "type": 2,
+                "title": "就这个停顿爽！！！--“明月万年无前身 照见古今独醒人 ”--《伯虎说》dj版",
+                "cover": "http://i2.hdslb.com/bfs/archive/3a031ca7182de42f8aeca5cbdf05b35cdef4bc5b.jpg",
+                "intro": "",
+                "page": 1,
+                "duration": 155,
+                "upper": {
+                    "mid": 1346924930,
+                    "name": "降调のBrilliant13",
+                    "face": "https://i2.hdslb.com/bfs/face/352dcd36b1f78243abbf08b034a68f419678e161.jpg",
+                    "jump_link": ""
+                },
+                "attr": 0,
+                "cnt_info": {
+                    "collect": 152441,
+                    "play": 5747457,
+                    "danmaku": 872,
+                    "vt": 0,
+                    "play_switch": 0,
+                    "reply": 0,
+                    "view_text_1": "574.7万"
+                },
+                "link": "bilibili://video/115082709175448",
+                "ctime": 1756022968,
+                "pubtime": 1756022968,
+                "fav_time": 1770980631,
+                "bv_id": "BV1XDeJzUEmi",
+                "bvid": "BV1XDeJzUEmi",
+                "season": null,
+                "ogv": null,
+                "ugc": {
+                    "first_cid": 31910527976
+                },
+                "media_list_link": "bilibili://music/playlist/playpage/4106266130?page_type=3\u0026oid=115082709175448\u0026otype=2"
+            }
+        ],
+        "has_more": false,
+        "ttl": 1779413320
+    }
+}

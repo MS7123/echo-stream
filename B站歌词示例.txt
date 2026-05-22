@@ -1,0 +1,543 @@
+request url:https://aisubtitle.hdslb.com/bfs/ai_subtitle/prod/11603441352720435909733854af99ef92173473948fa4ffd5ab1a76c7?auth_key=1779417939-83073a8a9d5d4dfca67e364782ea47cd-0-38a0708b8bf1523cf5a1670a20929c86
+
+示例：
+{
+  "font_size": 0.4,
+  "font_color": "#FFFFFF",
+  "background_alpha": 0.5,
+  "background_color": "#9C27B0",
+  "Stroke": "none",
+  "type": "AIsubtitle",
+  "lang": "zh",
+  "version": "v1.7.0.4",
+  "body": [
+    {
+      "from": 5.68,
+      "to": 8.0,
+      "sid": 1,
+      "location": 2,
+      "content": "♪ A frozen breath ♪",
+      "music": 0.9999998888889013
+    },
+    {
+      "from": 9.16,
+      "to": 11.24,
+      "sid": 2,
+      "location": 2,
+      "content": "♪ A collap ♪",
+      "music": 0.9999998387097035
+    },
+    {
+      "from": 12.34,
+      "to": 18.95,
+      "sid": 3,
+      "location": 2,
+      "content": "♪ Walking through a piece for neighborhood ♪",
+      "music": 0.9999999662162175
+    },
+    {
+      "from": 18.95,
+      "to": 22.38,
+      "sid": 4,
+      "location": 2,
+      "content": "♪ Isn't it beautiful ♪",
+      "music": 0.9999999425287389
+    },
+    {
+      "from": 32.38,
+      "to": 34.46,
+      "sid": 5,
+      "location": 2,
+      "content": "I am all right",
+      "music": 0.7872339588049021
+    },
+    {
+      "from": 35.86,
+      "to": 38.33,
+      "sid": 6,
+      "location": 2,
+      "content": "♪ I am content ♪",
+      "music": 0.9999998979591942
+    },
+    {
+      "from": 39.01,
+      "to": 40.21,
+      "sid": 7,
+      "location": 2,
+      "content": "♪ Walking through ♪",
+      "music": 0.9999998876404621
+    },
+    {
+      "from": 41.25,
+      "to": 43.84,
+      "sid": 8,
+      "location": 2,
+      "content": "♪ And not colli ♪",
+      "music": 0.9999998823529551
+    },
+    {
+      "from": 43.965,
+      "to": 45.64,
+      "sid": 9,
+      "location": 2,
+      "content": "♪ Those scope ♪",
+      "music": 0.9999998333333612
+    },
+    {
+      "from": 45.64,
+      "to": 50.67,
+      "sid": 10,
+      "location": 2,
+      "content": "♪ Isn't it lauble the pain ♪",
+      "music": 0.9999999624060165
+    },
+    {
+      "from": 50.67,
+      "to": 58.025,
+      "sid": 11,
+      "location": 2,
+      "content": "♪ We held close dissolves into smoke relea ♪",
+      "music": 0.9999999714285723
+    },
+    {
+      "from": 59.0,
+      "to": 65.64,
+      "sid": 12,
+      "location": 2,
+      "content": "♪ As i finally on the receinside of misfortune ♪",
+      "music": 0.9999999795918371
+    },
+    {
+      "from": 65.64,
+      "to": 68.88,
+      "sid": 13,
+      "location": 2,
+      "content": "♪ I can see your reasons ♪",
+      "music": 0.9999999468085135
+    },
+    {
+      "from": 68.88,
+      "to": 72.23,
+      "sid": 14,
+      "location": 2,
+      "content": "♪ And your cy deep demons ♪",
+      "music": 0.9999999438202278
+    },
+    {
+      "from": 72.23,
+      "to": 74.91,
+      "sid": 15,
+      "location": 2,
+      "content": "♪ Like a roammanner ♪",
+      "music": 0.9999999514563132
+    },
+    {
+      "from": 74.91,
+      "to": 76.21,
+      "sid": 16,
+      "location": 2,
+      "content": "♪ An inside ♪",
+      "music": 0.9999999009901087
+    },
+    {
+      "from": 76.21,
+      "to": 78.93,
+      "sid": 17,
+      "location": 2,
+      "content": "♪ We had good intentions ♪",
+      "music": 0.9999999526066374
+    },
+    {
+      "from": 78.93,
+      "to": 82.3,
+      "sid": 18,
+      "location": 2,
+      "content": "♪ I may be still hung my pen ♪",
+      "music": 0.9999999425287389
+    },
+    {
+      "from": 82.3,
+      "to": 84.98,
+      "sid": 19,
+      "location": 2,
+      "content": "♪ But i'm not a bad ♪",
+      "music": 0.9999999438202278
+    },
+    {
+      "from": 84.98,
+      "to": 87.64,
+      "sid": 20,
+      "location": 2,
+      "content": "♪ So late to hea ♪",
+      "music": 0.9999998837209438
+    },
+    {
+      "from": 87.64,
+      "to": 88.86,
+      "sid": 21,
+      "location": 2,
+      "content": "♪ 那一刻 ♪",
+      "music": 0.9999996666667778
+    },
+    {
+      "from": 88.86,
+      "to": 91.88,
+      "sid": 22,
+      "location": 2,
+      "content": "♪ 我的心平静如水 ♪",
+      "music": 0.9999999579831951
+    },
+    {
+      "from": 93.0,
+      "to": 97.23,
+      "sid": 23,
+      "location": 2,
+      "content": "♪ 没有谁能破我退回 ♪",
+      "music": 0.9999999568965536
+    },
+    {
+      "from": 99.0,
+      "to": 102.23,
+      "sid": 24,
+      "location": 2,
+      "content": "♪ 思念初足够 ♪",
+      "music": 0.9999999275362371
+    },
+    {
+      "from": 102.23,
+      "to": 105.59,
+      "sid": 25,
+      "location": 2,
+      "content": "♪ 这颗心无惧无畏 ♪",
+      "music": 0.9999999528301909
+    },
+    {
+      "from": 106.11,
+      "to": 111.15,
+      "sid": 26,
+      "location": 2,
+      "content": "♪ 雪花飞飘逸不再退 ♪",
+      "music": 0.9999999568965536
+    },
+    {
+      "from": 113.42,
+      "to": 117.09,
+      "sid": 27,
+      "location": 2,
+      "content": "♪ 千年之后还剩下什么 ♪",
+      "music": 0.9999999576271205
+    },
+    {
+      "from": 117.09,
+      "to": 118.85,
+      "sid": 28,
+      "location": 2,
+      "content": "♪ 问你多重要 ♪",
+      "music": 0.9999998979591942
+    },
+    {
+      "from": 118.85,
+      "to": 120.13,
+      "sid": 29,
+      "location": 2,
+      "content": "♪ 又怎能传说 ♪",
+      "music": 0.9999999122807094
+    },
+    {
+      "from": 120.13,
+      "to": 122.83,
+      "sid": 30,
+      "location": 2,
+      "content": "♪ 要共存才有未来 ♪",
+      "music": 0.9999999453551942
+    },
+    {
+      "from": 122.83,
+      "to": 126.79,
+      "sid": 31,
+      "location": 2,
+      "content": "♪ 可创千纸小鬼一人永远向前走 ♪",
+      "music": 0.9999999715099723
+    },
+    {
+      "from": 126.79,
+      "to": 130.03,
+      "sid": 32,
+      "location": 2,
+      "content": "♪ 正确的永远等着你什么 ♪",
+      "music": 0.9999999637681173
+    },
+    {
+      "from": 130.03,
+      "to": 133.51,
+      "sid": 33,
+      "location": 2,
+      "content": "♪ 就算你从过去找出差错 ♪",
+      "music": 0.9999999688473531
+    },
+    {
+      "from": 133.51,
+      "to": 138.13,
+      "sid": 34,
+      "location": 2,
+      "content": "♪ 身世经历不由人选择离自啊 ♪",
+      "music": 0.9999999700598812
+    },
+    {
+      "from": 138.13,
+      "to": 141.38,
+      "sid": 35,
+      "location": 2,
+      "content": "♪ 朋友路细水长流啊 ♪",
+      "music": 0.9999999507389188
+    },
+    {
+      "from": 144.44,
+      "to": 145.88,
+      "sid": 36,
+      "location": 2,
+      "content": "♪ Our memories ♪",
+      "music": 0.9999998571428776
+    },
+    {
+      "from": 145.88,
+      "to": 151.09,
+      "sid": 37,
+      "location": 2,
+      "content": "♪ You know that may be will see a new s ♪",
+      "music": 0.9999999683544314
+    },
+    {
+      "from": 151.09,
+      "to": 151.57,
+      "sid": 38,
+      "location": 2,
+      "content": "Yes",
+      "music": 0.0
+    },
+    {
+      "from": 151.57,
+      "to": 153.67,
+      "sid": 39,
+      "location": 2,
+      "content": "♪ Where are both high time ♪",
+      "music": 0.9999999342105306
+    },
+    {
+      "from": 153.67,
+      "to": 158.769,
+      "sid": 40,
+      "location": 2,
+      "content": "♪ No where both si in the tiny burd ket ♪",
+      "music": 0.9999999543170419
+    },
+    {
+      "from": 158.769,
+      "to": 162.69,
+      "sid": 41,
+      "location": 2,
+      "content": "We divine seeing the world with my eon nights",
+      "music": 0.48105697290489907
+    },
+    {
+      "from": 162.69,
+      "to": 163.75,
+      "sid": 42,
+      "location": 2,
+      "content": "And for a minute",
+      "music": 0.0
+    },
+    {
+      "from": 163.75,
+      "to": 166.92,
+      "sid": 43,
+      "location": 2,
+      "content": "I was embarrassed by my short inside all this time",
+      "music": 0.0
+    },
+    {
+      "from": 166.92,
+      "to": 169.32,
+      "sid": 44,
+      "location": 2,
+      "content": "I was so focused on myself",
+      "music": 0.7087378296729338
+    },
+    {
+      "from": 169.32,
+      "to": 171.52,
+      "sid": 45,
+      "location": 2,
+      "content": "Making sure the strong as strong as swarm",
+      "music": 0.0841121456022388
+    },
+    {
+      "from": 171.52,
+      "to": 173.56,
+      "sid": 46,
+      "location": 2,
+      "content": "And so this song right",
+      "music": 0.0
+    },
+    {
+      "from": 173.56,
+      "to": 176.78,
+      "sid": 47,
+      "location": 2,
+      "content": "小时候只是服从成长过程中开始疑问",
+      "music": 0.0
+    },
+    {
+      "from": 176.78,
+      "to": 179.76,
+      "sid": 48,
+      "location": 2,
+      "content": "为什么你不再是我印象中那样完美",
+      "music": 0.154471538436114
+    },
+    {
+      "from": 179.76,
+      "to": 184.1,
+      "sid": 49,
+      "location": 2,
+      "content": "长大后终于理解逞强也是一种爱的表现啊",
+      "music": 0.7134502715365354
+    },
+    {
+      "from": 184.1,
+      "to": 188.89,
+      "sid": 50,
+      "location": 2,
+      "content": "♪ 原谅你陪在我自己这一那一刻 ♪",
+      "music": 0.9999999473684238
+    },
+    {
+      "from": 188.89,
+      "to": 191.93,
+      "sid": 51,
+      "location": 2,
+      "content": "♪ 我的心平静如水 ♪",
+      "music": 0.9999999581589977
+    },
+    {
+      "from": 193.01,
+      "to": 197.295,
+      "sid": 52,
+      "location": 2,
+      "content": "♪ 没有谁能迫我退回 ♪",
+      "music": 0.9999999616858253
+    },
+    {
+      "from": 199.06,
+      "to": 202.25,
+      "sid": 53,
+      "location": 2,
+      "content": "♪ 思念初无歌 ♪",
+      "music": 0.9999999285714336
+    },
+    {
+      "from": 202.25,
+      "to": 205.23,
+      "sid": 54,
+      "location": 2,
+      "content": "♪ 这颗心无惧无畏 ♪",
+      "music": 0.9999999530516455
+    },
+    {
+      "from": 206.31,
+      "to": 208.69,
+      "sid": 55,
+      "location": 2,
+      "content": "♪ 雪花飞飘逸 ♪",
+      "music": 0.999999940476194
+    },
+    {
+      "from": 208.69,
+      "to": 210.655,
+      "sid": 56,
+      "location": 2,
+      "content": "♪ 不惭愧 ♪",
+      "music": 0.9999998947368532
+    },
+    {
+      "from": 213.42,
+      "to": 216.8,
+      "sid": 57,
+      "location": 2,
+      "content": "♪ 千年之后还剩下什么 ♪",
+      "music": 0.9999999541284426
+    },
+    {
+      "from": 216.8,
+      "to": 220.1,
+      "sid": 58,
+      "location": 2,
+      "content": "♪ 灵魂的重量又怎能取舍 ♪",
+      "music": 0.9999999681528673
+    },
+    {
+      "from": 220.1,
+      "to": 224.33,
+      "sid": 59,
+      "location": 2,
+      "content": "♪ 如果无寸草又未来可说不再寂寞 ♪",
+      "music": 0.999999971181557
+    },
+    {
+      "from": 224.33,
+      "to": 227.21,
+      "sid": 60,
+      "location": 2,
+      "content": "♪ 因为这间新房一切速成 ♪",
+      "music": 0.9999999624060165
+    },
+    {
+      "from": 227.21,
+      "to": 230.05,
+      "sid": 61,
+      "location": 2,
+      "content": "♪ 却暗月能证明身旁 ♪",
+      "music": 0.9999999502487588
+    },
+    {
+      "from": 230.05,
+      "to": 233.45,
+      "sid": 62,
+      "location": 2,
+      "content": "♪ 就算能从过去找出差错 ♪",
+      "music": 0.9999999680511192
+    },
+    {
+      "from": 233.45,
+      "to": 235.34,
+      "sid": 63,
+      "location": 2,
+      "content": "♪ 盛世境遇 ♪",
+      "music": 0.9999999280575591
+    },
+    {
+      "from": 235.34,
+      "to": 237.16,
+      "sid": 64,
+      "location": 2,
+      "content": "♪ 有人选择离解 ♪",
+      "music": 0.999999923076929
+    },
+    {
+      "from": 237.16,
+      "to": 238.02,
+      "sid": 65,
+      "location": 2,
+      "content": "♪ 酒足歌 ♪",
+      "music": 0.9999998780487954
+    },
+    {
+      "from": 238.02,
+      "to": 239.94,
+      "sid": 66,
+      "location": 2,
+      "content": "♪ 盼日夜细水长流 ♪",
+      "music": 0.999999931506854
+    }
+  ]
+}
