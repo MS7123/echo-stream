@@ -59,7 +59,7 @@ export function usePlayer() {
   const isPlaying = ref(false)
   const currentTime = ref(0)
   const duration = ref(0)
-  const volume = ref(0.7)
+  const volume = ref(parseFloat(localStorage.getItem('echostream_volume')) || 0.7)
   const isMuted = ref(false)
   const lastVolume = ref(0.7)
   const currentTrack = ref(null)
@@ -154,7 +154,10 @@ export function usePlayer() {
     audio.value.addEventListener('loadedmetadata', () => { duration.value = audio.value.duration })
     audio.value.addEventListener('timeupdate', () => { currentTime.value = audio.value.currentTime })
     audio.value.addEventListener('ended', () => { nextTrack() })
-    audio.value.addEventListener('play', () => { isPlaying.value = true; networkRetries = 0 })
+    audio.value.addEventListener('play', () => {
+      isPlaying.value = true; networkRetries = 0
+      if (audio.value) audio.value.volume = isMuted.value ? 0 : volume.value
+    })
     audio.value.addEventListener('pause', () => { isPlaying.value = false })
     audio.value.addEventListener('error', onAudioError)
     audio.value.addEventListener('stalled', onStalled)
@@ -438,6 +441,7 @@ export function usePlayer() {
     if (url) {
       audio.value.src = url
       audio.value.load()
+      audio.value.volume = isMuted.value ? 0 : volume.value
     }
 
     // 加载歌词 + 封面颜色
@@ -466,12 +470,28 @@ export function usePlayer() {
 
   function pause() { if (audio.value) audio.value.pause() }
 
+  const playMode = ref(localStorage.getItem('echostream_play_mode') || 'list')
+
+  function togglePlayMode() {
+    playMode.value = playMode.value === 'list' ? 'random' : 'list'
+    localStorage.setItem('echostream_play_mode', playMode.value)
+  }
+
   function nextTrack() {
     const list = activeTrackList.value
     if (list.length === 0) return
     clearStallTimer()
+
+    let next
+    if (playMode.value === 'random' && list.length > 1) {
+      let rand = currentTrackIndex.value
+      while (rand === currentTrackIndex.value) rand = Math.floor(Math.random() * list.length)
+      next = rand
+    } else {
+      next = (currentTrackIndex.value + 1) % list.length
+    }
+
     let tries = 0
-    let next = (currentTrackIndex.value + 1) % list.length
     while (list[next]?.hasError && tries < list.length) { next = (next + 1) % list.length; tries++ }
     if (tries >= list.length) { statusMessage.value = '当前歌单所有歌曲均无法播放'; isPlaying.value = false; return }
     loadTrack(next)
@@ -488,7 +508,10 @@ export function usePlayer() {
   }
 
   function seek(time) { if (audio.value) audio.value.currentTime = time }
-  function setVolume(vol) { volume.value = vol; if (audio.value) audio.value.volume = vol; if (vol > 0) isMuted.value = false }
+  function setVolume(vol) {
+    volume.value = vol; if (audio.value) audio.value.volume = vol; if (vol > 0) isMuted.value = false
+    localStorage.setItem('echostream_volume', String(vol))
+  }
 
   function toggleMute() {
     if (isMuted.value) { isMuted.value = false; setVolume(lastVolume.value || 0.7) }
@@ -533,6 +556,7 @@ export function usePlayer() {
     try {
       if (!proxyPort) proxyPort = await window.electronAPI.getProxyPort()
       biliPlaylists.value = await window.electronAPI.getPlaylists()
+      applyOrder(biliPlaylists.value, BILI_ORDER_KEY)
       const songs = await window.electronAPI.getSongs()
       allBiliSongs.value = songs.map((s) => ({
         id: s.id, playlistId: s.playlist_id, title: s.title, artist: s.artist || '',
@@ -592,9 +616,35 @@ export function usePlayer() {
 
   // ---- 自定义歌单 ----
 
+  const BILI_ORDER_KEY = 'echostream_bili_order'
+  const CUSTOM_ORDER_KEY = 'echostream_custom_order'
+
+  function updatePlaylistsOrder(type, draggedIndex, targetIndex) {
+    if (type === 'bili') {
+      const list = [...biliPlaylists.value]
+      const [item] = list.splice(draggedIndex, 1)
+      list.splice(targetIndex, 0, item)
+      biliPlaylists.value = list
+      localStorage.setItem(BILI_ORDER_KEY, JSON.stringify(list.map(p => p.id)))
+    } else if (type === 'custom') {
+      const list = [...customPlaylists.value]
+      const [item] = list.splice(draggedIndex, 1)
+      list.splice(targetIndex, 0, item)
+      customPlaylists.value = list
+      localStorage.setItem(CUSTOM_ORDER_KEY, JSON.stringify(list.map(p => p.id)))
+    }
+  }
+
+  function applyOrder(arr, orderKey) {
+    try {
+      const order = JSON.parse(localStorage.getItem(orderKey))
+      if (order?.length) arr.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+    } catch { /* ignore */ }
+  }
+
   async function loadCustomPlaylists() {
     customPlaylists.value = await window.electronAPI.getCustomPlaylists()
-    // 加载所有自定义歌单的歌曲到对应的显示列表
+    applyOrder(customPlaylists.value, CUSTOM_ORDER_KEY)
     for (const pl of customPlaylists.value) {
       if (!pl._songs) {
         pl._songs = await window.electronAPI.getCustomPlaylistSongs(pl.id)
@@ -660,7 +710,9 @@ export function usePlayer() {
     togglePlay, play, pause, nextTrack, prevTrack,
     seek, setVolume, toggleMute, formatTime, loadTrack,
     addTracksFromPaths, syncBiliPlaylist, switchPlaylist, removePlaylist, removeSong,
+    playMode, togglePlayMode,
     loadExternalLrc, saveOffset, changeLyricSource,
-    customPlaylists, createCustomPlaylist, deleteCustomPlaylistById, addToCustomPlaylist, loadCustomPlaylists
+    customPlaylists, createCustomPlaylist, deleteCustomPlaylistById, addToCustomPlaylist, loadCustomPlaylists,
+    updatePlaylistsOrder
   }
 }

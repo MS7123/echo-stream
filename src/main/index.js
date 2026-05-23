@@ -78,22 +78,50 @@ function registerIpcHandlers() {
     return content
   })
 
-  // —— B 站收藏夹同步 ——
+  // —— B 站收藏夹同步（全量翻页版） ——
   ipcMain.handle('bilibili:syncPlaylist', async (_event, mediaId) => {
-    const data = await fetchFavPlaylist(mediaId)
-    const info = data.info
-    upsertPlaylist(info.id.toString(), info.title, info.cover, data.medias?.length || 0)
-    const validMedias = (data.medias || []).filter(m => m.attr !== 1)
-    const songs = validMedias.map(m => ({
-      id: m.bvid,
-      title: m.title,
-      artist: m.upper?.name || '',
-      coverUrl: m.cover || '',
-      duration: m.duration || 0,
-      cid: m.ugc?.first_cid || m.id
-    }))
-    importSongs(info.id.toString(), songs)
-    return { playlistId: info.id.toString(), playlistTitle: info.title, count: songs.length, skipped: (data.medias || []).length - songs.length }
+    let page = 1
+    let hasMore = true
+    let allSongs = []
+    let playlistInfo = null
+
+    console.log(`[EchoStream] 开始全量翻页同步，收藏夹 ID: ${mediaId}`)
+
+    while (hasMore) {
+      try {
+        console.log(`[EchoStream] 正在抓取第 ${page} 页...`)
+        const data = await fetchFavPlaylist(mediaId, page)
+
+        if (page === 1) playlistInfo = data.info
+
+        const medias = data.medias || []
+        if (medias.length === 0) { hasMore = false; break }
+
+        const valid = medias.filter(m => m.attr !== 1)
+        allSongs = allSongs.concat(valid.map(m => ({
+          id: m.bvid, title: m.title, artist: m.upper?.name || '未知UP主',
+          coverUrl: m.cover || '', duration: m.duration || 0, cid: m.ugc?.first_cid || m.id
+        })))
+
+        hasMore = data.has_more || false
+        if (hasMore) page++
+      } catch (err) {
+        console.error(`[EchoStream] 第 ${page} 页中断:`, err.message)
+        hasMore = false
+        if (page === 1) throw err
+      }
+    }
+
+    if (!playlistInfo) throw new Error('未解析到歌单元数据')
+
+    // 反转数组：最新收藏 rowid 最大 → ORDER BY rowid DESC 时即 B 站原生顺序
+    allSongs.reverse()
+    upsertPlaylist(playlistInfo.id.toString(), playlistInfo.title, playlistInfo.cover, allSongs.length)
+    importSongs(playlistInfo.id.toString(), allSongs)
+
+    console.log(`[EchoStream] 全量同步完成: ${allSongs.length} 首`)
+
+    return { playlistId: playlistInfo.id.toString(), playlistTitle: playlistInfo.title, count: allSongs.length, skipped: 0 }
   })
 
   // —— 字幕 ——

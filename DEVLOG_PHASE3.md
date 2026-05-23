@@ -1,7 +1,8 @@
 # EchoStream 阶段三开发日志
 
 **日期**：2026-05-22 ~ 2026-05-23
-**目标**：歌词解析与极致视觉动效
+**版本**：v2（2026-05-23 增补）
+**目标**：歌词解析、极致视觉动效、五源歌词系统、播放模式、歌单拖拽
 **起点**：阶段二 B站在线流播放 + SQLite 持久化（已闭环）
 
 ---
@@ -122,4 +123,35 @@ echo-stream/src/
         ├── LyricConsole.vue      # 歌词面板（全功能）
         ├── DynamicBackground.vue # 毛玻璃粒子背景
         └── TitleBar.vue          # 无边框标题栏
+```
+
+---
+
+## 七、v2 增补功能（2026-05-23）
+
+| 功能 | 说明 |
+|---|---|
+| 播放模式切换 | `🔁 顺序` / `🔀 随机` 按钮，随机模式下 `nextTrack()` 在当前歌单内抛掷随机数（排除当前索引），持久化到 localStorage |
+| 歌单拖拽重排 | 原生 HTML5 `draggable` 实现 B站/自定义歌单标签拖动交换位置，`updatePlaylistsOrder()` 保序写入 localStorage |
+| 鼠标滚轮横向滑动 | `@wheel` 事件拦截 `deltaY` → `.scrollLeft` 横向偏移 |
+| 收藏夹全量翻页同步 | `while(hasMore)` 循环逐页抓取直到 `has_more=false`，容灾中断保留已抓数据 |
+| 歌曲顺序保序 | `ORDER BY rowid DESC` + 写入前 `allSongs.reverse()` → 最新收藏置顶 |
+| 音量跨启动持久化 | 初始化从 `localStorage` 读取 + `play` 事件二次锁定 + `setVolume` 立即写入 |
+| 快捷启动脚本 | `启动EchoStream.bat` 一键双击启动 |
+
+### v2 新增修复的 Bug
+
+| # | 问题 | 根因 | 修复 |
+|---|---|---|---|
+| 12 | 音量冷启动重置 | `play` 事件触发时 Chromium 内核重置底层音量通道为 1.0 | `play` 监听器内二次锁定 `audio.value.volume` |
+| 13 | 歌单栏无法横向滑动 | 父级 div 缺少宽度硬边界，Flex 判定"空间足够"不产生滚动 | 加 `max-w-[308px]` + 卡片 `w-[356px]` + 三层 `min-w-0` |
+| 14 | 收藏夹 144 首变 37 首 | 只调 `fetchFavPlaylist(mediaId)` 第一页，无翻页循环 | `while(hasMore)` 分页循环 |
+| 15 | 歌曲顺序乱序 | SQLite 按 BVID 哈希返回，主键无序 | `ORDER BY rowid DESC` + `reverse()` |
+| 16 | 无法点击切换歌单 | `<button>` 上 `pointer-events-none` 免疫点击 | 扁平化 DOM，拖动/点击/右键统一在 `<button>` 上 |
+| 17 | 音频播放 -404 | WBI 签名的 `wts` 在 MD5 之外暴力拼接，校验失败 | `wts` 注入 `params` 参与 `sort()` 后再签名 |
+
+### v2 快捷键
+
+```
+双击 启动EchoStream.bat → 一键编译启动
 ```

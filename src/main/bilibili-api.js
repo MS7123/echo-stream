@@ -38,10 +38,11 @@ function md5(str) {
 async function signParams(params) {
   const keys = await fetchWbiKeys()
   const mixinKey = getMixinKey(keys.imgKey + keys.subKey)
-  const sorted = Object.keys(params).sort().map(k => `${k}=${encodeURIComponent(params[k])}`).join('&')
-  const wts = Math.floor(Date.now() / 1000)
+  // wts 必须先注入 params 参与排序，B站校验签名时同步验证 wts
+  const fullParams = { ...params, wts: Math.floor(Date.now() / 1000) }
+  const sorted = Object.keys(fullParams).sort().map(k => `${k}=${encodeURIComponent(fullParams[k].toString())}`).join('&')
   const w_rid = md5(sorted + mixinKey)
-  return `${sorted}&wts=${wts}&w_rid=${w_rid}`
+  return `${sorted}&w_rid=${w_rid}`
 }
 
 // ---- 动态 Cookie ----

@@ -109,11 +109,11 @@ export function importSongs(playlistId, songs) {
 }
 
 export function getSongsByPlaylist(playlistId) {
-  return db.prepare('SELECT * FROM songs WHERE playlist_id = ?').all(playlistId)
+  return db.prepare('SELECT * FROM songs WHERE playlist_id = ? ORDER BY rowid DESC').all(playlistId)
 }
 
 export function getAllSongs() {
-  return db.prepare('SELECT * FROM songs').all()
+  return db.prepare('SELECT * FROM songs ORDER BY rowid DESC').all()
 }
 
 export function getSongByBvid(bvid) {
