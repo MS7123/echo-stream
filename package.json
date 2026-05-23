@@ -4,7 +4,7 @@
   "description": "以B站音源为核心的Windows端音乐播放器",
   "main": "./out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "chcp 65001 >nul 2>&1 & electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview"
   },

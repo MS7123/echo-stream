@@ -2,6 +2,7 @@ import { ref, computed, onMounted, onUnmounted, shallowRef } from 'vue'
 
 const LOCAL_PLAYLIST_ID = '__local__'
 const ALL_PLAYLIST_ID = '__all__'
+const LYRICS_CACHE_MAX = 100
 
 function getMimeType(filePath) {
   const ext = filePath.split('.').pop()?.toLowerCase()
@@ -11,6 +12,46 @@ function getMimeType(filePath) {
     wma: 'audio/x-ms-wma', ape: 'audio/ape', wv: 'audio/wavpack'
   }
   return map[ext] || 'audio/mpeg'
+}
+
+/**
+ * 解析 LRC 文本 → [{ startTime, endTime, text }]
+ */
+function parseLrc(lrcText) {
+  const lines = lrcText.split(/\r?\n/)
+  const raw = []
+  const timeRe = /\[(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?\]/g
+
+  for (const line of lines) {
+    const matches = [...line.matchAll(timeRe)]
+    if (matches.length === 0) continue
+    const text = line.replace(timeRe, '').trim()
+    if (!text) continue
+    for (const m of matches) {
+      const min = parseInt(m[1], 10)
+      const sec = parseInt(m[2], 10)
+      const ms = parseInt((m[3] || '0').padEnd(3, '0'), 10)
+      raw.push({ time: min * 60000 + sec * 1000 + ms, text })
+    }
+  }
+  raw.sort((a, b) => a.time - b.time)
+
+  // 合并同一时间戳的多行（原文 + 翻译）
+  const merged = []
+  for (let i = 0; i < raw.length; i++) {
+    if (i > 0 && raw[i].time === raw[i-1].time) {
+      merged[merged.length - 1].text += '\n' + raw[i].text
+    } else {
+      merged.push({ time: raw[i].time, text: raw[i].text })
+    }
+  }
+
+  const result = []
+  for (let i = 0; i < merged.length; i++) {
+    const nextTime = i < merged.length - 1 ? merged[i + 1].time : merged[i].time + 5000
+    result.push({ startTime: merged[i].time, endTime: nextTime, text: merged[i].text })
+  }
+  return result
 }
 
 export function usePlayer() {
@@ -32,18 +73,44 @@ export function usePlayer() {
   const localTracks = ref([])
   const currentPlaylistId = ref(ALL_PLAYLIST_ID)
 
-  // 当前歌单的歌曲列表
+  // 歌词
+  const lyricsCache = new Map()
+  const currentLyrics = ref([])
+  const currentLyricsSource = ref('') // 'cache' | 'lrc' | 'online' | 'netease' | ''
+  const currentSongOffset = ref(0)     // 歌词时间偏移（毫秒）
+  const offsetMap = new Map()          // 每首歌的偏移记忆
+  const OFFSET_KEY = 'echostream_offset'
+  const SOURCE_KEY = 'echostream_global_source'
+  const SONG_SOURCE_KEY = 'echostream_song_sources'
+  const LRC_STORAGE_PREFIX = 'echostream_lrc_'
+
+  // 全局默认歌词源（从 localStorage 恢复，带保护）
+  const globalLyricSource = ref('auto')
+  try { const v = localStorage.getItem(SOURCE_KEY); if (v) globalLyricSource.value = v } catch {}
+  // 每首歌独立的源覆盖
+  let songSourceMap = new Map()
+  try {
+    const saved = localStorage.getItem(SONG_SOURCE_KEY)
+    if (saved) {
+      const obj = JSON.parse(saved)
+      songSourceMap = new Map(Object.entries(obj))
+    }
+  } catch { /* 数据损坏，忽略 */ }
+  const lyricSource = ref(globalLyricSource.value)
+  const customPlaylists = ref([])      // 用户自建歌单
+  // 封面
+  const coverBase64 = ref('')
+  const coverColors = ref([])
+
   const activeTrackList = computed(() => {
-    if (currentPlaylistId.value === LOCAL_PLAYLIST_ID) {
-      return localTracks.value
-    }
+    if (currentPlaylistId.value === LOCAL_PLAYLIST_ID) return localTracks.value
     if (currentPlaylistId.value === ALL_PLAYLIST_ID) {
-      return [...allBiliSongs.value, ...localTracks.value]
+      return [...allBiliSongs.value, ...localTracks.value, ...customPlaylists.value.flatMap(pl => getCustomPlaylistTracks(pl.id))]
     }
+    if (currentPlaylistId.value.startsWith('custom_')) return getCustomPlaylistTracks(currentPlaylistId.value)
     return allBiliSongs.value.filter((s) => s.playlistId === currentPlaylistId.value)
   })
 
-  // 当前歌单名称（用于 UI 展示）
   const activePlaylistName = computed(() => {
     if (currentPlaylistId.value === ALL_PLAYLIST_ID) return '全部歌曲'
     if (currentPlaylistId.value === LOCAL_PLAYLIST_ID) return '本地文件'
@@ -52,7 +119,6 @@ export function usePlayer() {
   })
 
   const currentTrackIndex = ref(-1)
-
   const blobUrls = []
   let proxyPort = 0
   let networkRetries = 0
@@ -60,47 +126,48 @@ export function usePlayer() {
   const MAX_RETRIES = 1
   const STALL_TIMEOUT_MS = 10000
 
+  // ---- LRU 缓存 ----
+
+  function lruTouch(bvid) {
+    if (!lyricsCache.has(bvid)) return
+    const entry = lyricsCache.get(bvid)
+    lyricsCache.delete(bvid)
+    lyricsCache.set(bvid, entry)
+  }
+
+  function lruSet(bvid, lyrics) {
+    if (lyricsCache.has(bvid)) lyricsCache.delete(bvid)
+    lyricsCache.set(bvid, lyrics)
+    // 超过上限，删除最久未用（Map 第一个 key）
+    if (lyricsCache.size > LYRICS_CACHE_MAX) {
+      const firstKey = lyricsCache.keys().next().value
+      lyricsCache.delete(firstKey)
+    }
+  }
+
   // ---- Audio 生命周期 ----
 
   function initAudio() {
     if (audio.value) return
     audio.value = new Audio()
     audio.value.volume = volume.value
-    audio.value.addEventListener('loadedmetadata', () => {
-      duration.value = audio.value.duration
-    })
-    audio.value.addEventListener('timeupdate', () => {
-      currentTime.value = audio.value.currentTime
-    })
-    audio.value.addEventListener('ended', () => {
-      nextTrack()
-    })
-    audio.value.addEventListener('play', () => {
-      isPlaying.value = true
-      networkRetries = 0
-    })
-    audio.value.addEventListener('pause', () => {
-      isPlaying.value = false
-    })
+    audio.value.addEventListener('loadedmetadata', () => { duration.value = audio.value.duration })
+    audio.value.addEventListener('timeupdate', () => { currentTime.value = audio.value.currentTime })
+    audio.value.addEventListener('ended', () => { nextTrack() })
+    audio.value.addEventListener('play', () => { isPlaying.value = true; networkRetries = 0 })
+    audio.value.addEventListener('pause', () => { isPlaying.value = false })
     audio.value.addEventListener('error', onAudioError)
     audio.value.addEventListener('stalled', onStalled)
-    audio.value.addEventListener('canplay', () => {
-      clearStallTimer()
-    })
+    audio.value.addEventListener('canplay', () => { clearStallTimer() })
   }
-
-  // ---- 网络异常兜底 ----
 
   function onAudioError(e) {
     console.error('[EchoStream] 音频错误:', e.target?.error?.message)
     clearStallTimer()
-
     if (networkRetries < MAX_RETRIES) {
       networkRetries++
       statusMessage.value = `网络异常，重试中 (${networkRetries}/${MAX_RETRIES})...`
-      setTimeout(() => {
-        if (audio.value) { audio.value.load(); play() }
-      }, 2000)
+      setTimeout(() => { if (audio.value) { audio.value.load(); play() } }, 2000)
     } else {
       statusMessage.value = '播放失败，自动跳下一曲'
       networkRetries = 0
@@ -110,10 +177,7 @@ export function usePlayer() {
 
   function onStalled() {
     clearStallTimer()
-    stallTimer = setTimeout(() => {
-      console.warn('[EchoStream] 缓冲超时，跳过当前歌曲')
-      skipAndNext()
-    }, STALL_TIMEOUT_MS)
+    stallTimer = setTimeout(() => { console.warn('[EchoStream] 缓冲超时'); skipAndNext() }, STALL_TIMEOUT_MS)
   }
 
   function clearStallTimer() {
@@ -122,7 +186,6 @@ export function usePlayer() {
 
   function skipAndNext() {
     if (currentTrack.value) {
-      // 标记出错：修改 allBiliSongs 或 localTracks 中的对应条目
       const trackId = currentTrack.value.id
       const inBili = allBiliSongs.value.find((s) => s.id === trackId)
       if (inBili) inBili.hasError = true
@@ -132,24 +195,256 @@ export function usePlayer() {
     nextTrack()
   }
 
-  // 根据当前活跃列表的索引加载歌曲
+  // ---- 歌词加载（三级优先级） ----
+
+  async function loadLyrics(bvid, cid, videoTitle) {
+    // 恢复该歌曲历史偏移
+    currentSongOffset.value = offsetMap.get(bvid) || 0
+    // 恢复该歌曲独立歌词源
+    const effectiveSource = getSongSource(bvid)
+    lyricSource.value = effectiveSource.startsWith('netease_id:') ? 'netease' : effectiveSource
+
+    // 1. 内存缓存命中
+    if (lyricsCache.has(bvid)) {
+      currentLyrics.value = lyricsCache.get(bvid)
+      currentLyricsSource.value = 'cache'
+      lruTouch(bvid)
+      return
+    }
+
+    // 2. 检查是否有本地保存的 LRC（纯音乐模式跳过）
+    const savedLrc = effectiveSource !== 'instrumental' ? localStorage.getItem(LRC_STORAGE_PREFIX + bvid) : null
+    if (savedLrc) {
+      const parsed = parseLrc(savedLrc)
+      if (parsed.length > 0) {
+        lruSet(bvid, parsed)
+        currentLyrics.value = parsed
+        currentLyricsSource.value = 'lrc'
+        lyricSource.value = 'local'
+        return
+      }
+    }
+
+    // 3. 本地模式且无本地文件 → 优雅刹车
+    if (effectiveSource === 'local') {
+      currentLyrics.value = []
+      currentLyricsSource.value = ''
+      return
+    }
+
+    // 4. 线上拉取（按歌级源：B站 → 网易云兜底）
+    if (cid || effectiveSource === 'instrumental') {
+      const subtitle = await window.electronAPI.getBiliSubtitle(
+        bvid, cid, videoTitle || currentTrack.value?.title || '', effectiveSource
+      )
+      if (subtitle && subtitle.length > 0) {
+        lruSet(bvid, subtitle)
+        currentLyrics.value = subtitle
+        currentLyricsSource.value = 'online'
+        return
+      }
+    }
+    // 4. 无歌词
+    currentLyrics.value = []
+    currentLyricsSource.value = ''
+  }
+
+  // ---- 封面颜色提取 ----
+
+  /**
+   * 切换歌词源
+   * @param {string} source - 'auto' | 'bilibili' | 'netease' | 'local'
+   * @param {boolean} isGlobalSetting - true=全局偏好, false=仅当前歌
+   */
+  function changeLyricSource(source, isGlobalSetting = false) {
+    const bvid = currentTrack.value?.id
+    if (!bvid) return
+
+    // 红线 1：解耦全局与单曲
+    if (isGlobalSetting) {
+      globalLyricSource.value = source
+      localStorage.setItem(SOURCE_KEY, source)
+    }
+    // 单曲精准写入（不与全局混淆）
+    songSourceMap.set(bvid, source)
+    localStorage.setItem(SONG_SOURCE_KEY, JSON.stringify(Object.fromEntries(songSourceMap)))
+
+    lyricSource.value = source.startsWith('netease_id:') ? 'netease' : source
+
+    // 粉碎缓存 + 强制清空旧歌词
+    lyricsCache.delete(bvid)
+    currentLyrics.value = []
+    currentLyricsSource.value = ''
+
+    // 精准绑定 / 纯音乐模式：清除可能冲突的历史本地 LRC
+    if (source.startsWith('netease_id:') || source === 'instrumental') {
+      localStorage.removeItem(LRC_STORAGE_PREFIX + bvid)
+    }
+
+    const track = currentTrack.value
+    loadLyrics(bvid, track?.cid || 0, track?.title || '')
+  }
+
+  function getSongSource(bvid) {
+    return songSourceMap.get(bvid) || globalLyricSource.value || 'auto'
+  }
+
+  function saveOffset(bvid, value) {
+    offsetMap.set(bvid, value)
+    const all = {}
+    for (const [k, v] of offsetMap) all[k] = v
+    localStorage.setItem(OFFSET_KEY, JSON.stringify(all))
+    currentSongOffset.value = value
+  }
+
+  function loadOffsets() {
+    try {
+      const raw = localStorage.getItem(OFFSET_KEY)
+      if (!raw) return
+      const data = JSON.parse(raw)
+      for (const [k, v] of Object.entries(data)) {
+        offsetMap.set(k, v)
+      }
+    } catch { /* ignore */ }
+  }
+
+  async function loadCoverColors(coverUrl) {
+    coverColors.value = []
+    if (!coverUrl) return
+    try {
+      const base64 = await window.electronAPI.coverToBase64(coverUrl)
+      if (base64) {
+        coverBase64.value = base64
+        coverColors.value = extractColors(base64)
+      }
+    } catch { /* 忽略 */ }
+  }
+
+  function extractColors(base64) {
+    if (typeof document === 'undefined') return []
+    const canvas = document.createElement('canvas')
+    canvas.width = 50
+    canvas.height = 50
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return []
+    const img = new Image()
+    img.src = base64
+    return new Promise((resolve) => {
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, 50, 50)
+        const data = ctx.getImageData(0, 0, 50, 50).data
+        const buckets = []
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i], g = data[i + 1], b = data[i + 2]
+          const brightness = (r + g + b) / 3
+          if (brightness < 20 || brightness > 235) continue
+          buckets.push([r, g, b])
+        }
+        if (buckets.length < 3) {
+          resolve(['#2dd4bf', '#a855f7', '#ec4899'])
+          return
+        }
+        // 简化为取分段的平均色
+        const step = Math.floor(buckets.length / 3)
+        const colors = []
+        for (let j = 0; j < 3; j++) {
+          const slice = buckets.slice(j * step, (j + 1) * step)
+          const avg = slice.reduce((a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]], [0, 0, 0])
+          const n = slice.length || 1
+          const [r, g, b] = avg.map(v => v / n)
+          // 降低亮度 30%
+          const dim = dimColor([r, g, b], 0.7)
+          colors.push(`rgb(${dim[0]},${dim[1]},${dim[2]})`)
+        }
+        resolve(colors)
+      }
+      img.onerror = () => resolve([])
+    })
+  }
+
+  function dimColor([r, g, b], factor) {
+    // 转 HSL → 降低 L → 转回 RGB
+    r /= 255; g /= 255; b /= 255
+    const max = Math.max(r, g, b), min = Math.min(r, g, b)
+    let h = 0, s = 0, l = (max + min) / 2
+    if (max !== min) {
+      const d = max - min
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6
+      else if (max === g) h = ((b - r) / d + 2) / 6
+      else h = ((r - g) / d + 4) / 6
+    }
+    l = Math.max(0, Math.min(1, l * factor))
+    if (s === 0) { r = g = b = l }
+    else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+      const p = 2 * l - q
+      r = hue2rgb(p, q, h + 1 / 3)
+      g = hue2rgb(p, q, h)
+      b = hue2rgb(p, q, h - 1 / 3)
+    }
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)]
+  }
+
+  function hue2rgb(p, q, t) {
+    if (t < 0) t += 1; if (t > 1) t -= 1
+    if (t < 1 / 6) return p + (q - p) * 6 * t
+    if (t < 1 / 2) return q
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+    return p
+  }
+
+  // 外挂 LRC
+  async function loadExternalLrc() {
+    const content = await window.electronAPI.readLrcFile()
+    if (!content) return
+    const parsed = parseLrc(content)
+    if (parsed.length === 0) return
+    const bvid = currentTrack.value?.id
+    if (bvid) {
+      // 存到缓存
+      lruSet(bvid, parsed)
+      currentLyrics.value = parsed
+      currentLyricsSource.value = 'lrc'
+      // 持久化 LRC 文本到 localStorage（跨启动恢复）
+      localStorage.setItem(LRC_STORAGE_PREFIX + bvid, content)
+      // 标记这首歌源为 local（仅单曲，非全局）
+      songSourceMap.set(bvid, 'local')
+      localStorage.setItem(SONG_SOURCE_KEY, JSON.stringify(Object.fromEntries(songSourceMap)))
+      lyricSource.value = 'local'
+      statusMessage.value = '外挂歌词已加载'
+      setTimeout(() => { statusMessage.value = '' }, 2000)
+    }
+  }
+
+  // ---- Track Control ----
+
   function loadTrack(index) {
     if (!audio.value) initAudio()
     const list = activeTrackList.value
     if (index < 0 || index >= list.length) return
     clearStallTimer()
     networkRetries = 0
-
     currentTrackIndex.value = index
     currentTrack.value = list[index]
     currentTime.value = 0
     duration.value = 0
+    currentLyrics.value = []
+    currentLyricsSource.value = ''
+    coverColors.value = []
+    coverBase64.value = ''
 
     const url = currentTrack.value.audioUrl || currentTrack.value.streamUrl
     if (url) {
       audio.value.src = url
       audio.value.load()
     }
+
+    // 加载歌词 + 封面颜色
+    const bvid = currentTrack.value.id
+    const cid = currentTrack.value.cid
+    loadLyrics(bvid, cid, currentTrack.value.title)
+    loadCoverColors(currentTrack.value.coverUrl || currentTrack.value.displayCoverUrl)
   }
 
   function togglePlay() {
@@ -158,11 +453,8 @@ export function usePlayer() {
       const url = currentTrack.value.audioUrl || currentTrack.value.streamUrl
       if (url) { audio.value.src = url; audio.value.load() }
     }
-    if (isPlaying.value) {
-      audio.value.pause()
-    } else {
-      audio.value.play().catch((err) => console.error('[EchoStream] 播放失败:', err))
-    }
+    if (isPlaying.value) { audio.value.pause() }
+    else { audio.value.play().catch((err) => console.error('[EchoStream] 播放失败:', err)) }
   }
 
   function play() {
@@ -172,32 +464,18 @@ export function usePlayer() {
     audio.value.play().catch((err) => console.error('[EchoStream] 播放失败:', err))
   }
 
-  function pause() {
-    if (audio.value) audio.value.pause()
-  }
+  function pause() { if (audio.value) audio.value.pause() }
 
   function nextTrack() {
     const list = activeTrackList.value
     if (list.length === 0) return
     clearStallTimer()
-
     let tries = 0
     let next = (currentTrackIndex.value + 1) % list.length
-    while (list[next]?.hasError && tries < list.length) {
-      next = (next + 1) % list.length
-      tries++
-    }
-
-    if (tries >= list.length) {
-      statusMessage.value = '当前歌单所有歌曲均无法播放'
-      isPlaying.value = false
-      return
-    }
-
+    while (list[next]?.hasError && tries < list.length) { next = (next + 1) % list.length; tries++ }
+    if (tries >= list.length) { statusMessage.value = '当前歌单所有歌曲均无法播放'; isPlaying.value = false; return }
     loadTrack(next)
-    if (audio.value?.src) {
-      setTimeout(() => play(), 150)
-    }
+    if (audio.value?.src) { setTimeout(() => play(), 150) }
   }
 
   function prevTrack() {
@@ -206,59 +484,32 @@ export function usePlayer() {
     clearStallTimer()
     const prev = (currentTrackIndex.value - 1 + list.length) % list.length
     loadTrack(prev)
-    if (audio.value?.src) {
-      setTimeout(() => play(), 150)
-    }
+    if (audio.value?.src) { setTimeout(() => play(), 150) }
   }
 
-  function seek(time) {
-    if (audio.value) audio.value.currentTime = time
-  }
-
-  function setVolume(vol) {
-    volume.value = vol
-    if (audio.value) audio.value.volume = vol
-    if (vol > 0) isMuted.value = false
-  }
+  function seek(time) { if (audio.value) audio.value.currentTime = time }
+  function setVolume(vol) { volume.value = vol; if (audio.value) audio.value.volume = vol; if (vol > 0) isMuted.value = false }
 
   function toggleMute() {
-    if (isMuted.value) {
-      isMuted.value = false
-      setVolume(lastVolume.value || 0.7)
-    } else {
-      lastVolume.value = volume.value
-      isMuted.value = true
-      if (audio.value) audio.value.volume = 0
-    }
+    if (isMuted.value) { isMuted.value = false; setVolume(lastVolume.value || 0.7) }
+    else { lastVolume.value = volume.value; isMuted.value = true; if (audio.value) audio.value.volume = 0 }
   }
 
   function formatTime(seconds) {
     if (!seconds || !isFinite(seconds)) return '0:00'
-    const m = Math.floor(seconds / 60)
-    const s = Math.floor(seconds % 60)
-    return `${m}:${s.toString().padStart(2, '0')}`
+    return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`
   }
-
-  // ---- 歌单切换 ----
 
   function switchPlaylist(playlistId) {
     if (currentPlaylistId.value === playlistId) return
     currentPlaylistId.value = playlistId
-    // 切歌单后默认加载第一首
-    if (activeTrackList.value.length > 0) {
-      loadTrack(0)
-      audio.value?.pause()
-    } else {
-      currentTrack.value = null
-      currentTrackIndex.value = -1
-    }
+    // 仅切换视图，不打断当前播放
+    const idx = activeTrackList.value.findIndex(t => t.id === currentTrack.value?.id)
+    currentTrackIndex.value = idx >= 0 ? idx : -1
     statusMessage.value = ''
-
-    // 如果切到的歌单中所有歌曲都没有 streamUrl（比如切回了本地但本地也没加载），
-    // 在 loadTrack 中 src 会是 undefined，不会报错
   }
 
-  // ---- B 站收藏夹同步 ----
+  // ---- B 站同步 ——
 
   async function syncBiliPlaylist(mediaId) {
     isSyncing.value = true
@@ -266,7 +517,6 @@ export function usePlayer() {
     try {
       const result = await window.electronAPI.syncBiliPlaylist(mediaId)
       await restoreFromDB()
-      // 同步完成后自动切换到刚同步的歌单
       switchPlaylist(result.playlistId)
       statusMessage.value = `同步完成：${result.count} 首歌曲`
       setTimeout(() => { statusMessage.value = '' }, 3000)
@@ -275,99 +525,50 @@ export function usePlayer() {
       statusMessage.value = `同步失败: ${err.message}`
       setTimeout(() => { statusMessage.value = '' }, 4000)
       throw err
-    } finally {
-      isSyncing.value = false
-    }
+    } finally { isSyncing.value = false }
   }
-
-  // ---- 数据库恢复 ----
 
   async function restoreFromDB() {
     isRestoring.value = true
     try {
-      if (!proxyPort) {
-        proxyPort = await window.electronAPI.getProxyPort()
-      }
-
-      // 1. 加载歌单列表
+      if (!proxyPort) proxyPort = await window.electronAPI.getProxyPort()
       biliPlaylists.value = await window.electronAPI.getPlaylists()
-
-      // 2. 加载所有 B 站歌曲
       const songs = await window.electronAPI.getSongs()
       allBiliSongs.value = songs.map((s) => ({
-        id: s.id,
-        playlistId: s.playlist_id,
-        title: s.title,
-        artist: s.artist || '',
-        coverUrl: s.cover_url || '',
-        displayCoverUrl: s.cover_url || '',
-        duration: s.duration || 0,
-        cid: s.cid,
+        id: s.id, playlistId: s.playlist_id, title: s.title, artist: s.artist || '',
+        coverUrl: s.cover_url || '', displayCoverUrl: s.cover_url || '',
+        duration: s.duration || 0, cid: s.cid,
         streamUrl: `http://127.0.0.1:${proxyPort}/stream?bvid=${encodeURIComponent(s.id)}&cid=${s.cid}`,
-        audioUrl: null,
-        hasError: false
+        audioUrl: null, hasError: false
       }))
-
-      // 3. 如果当前歌单还能选到就保持，否则回到"全部"
       const stillExists = biliPlaylists.value.some((p) => p.id === currentPlaylistId.value)
         || currentPlaylistId.value === LOCAL_PLAYLIST_ID
         || currentPlaylistId.value === ALL_PLAYLIST_ID
-      if (!stillExists) {
-        currentPlaylistId.value = ALL_PLAYLIST_ID
-      }
-
-      // 4. 若还没有选中歌曲，自动加载一首
-      if (!currentTrack.value && activeTrackList.value.length > 0) {
-        loadTrack(0)
-      }
+      if (!stillExists) currentPlaylistId.value = ALL_PLAYLIST_ID
+      await loadCustomPlaylists()
+      if (!currentTrack.value && activeTrackList.value.length > 0) loadTrack(0)
     } catch (err) {
       console.error('[EchoStream] 数据库恢复失败:', err)
-    } finally {
-      isRestoring.value = false
-    }
+    } finally { isRestoring.value = false }
   }
 
-  // ---- 本地文件导入（阶段一保留） ----
-
   async function addTracksFromPaths(filePaths) {
-    const rawDataArray = await Promise.all(
-      filePaths.map((fp) => window.electronAPI.readAudioFile(fp))
-    )
-
+    const rawDataArray = await Promise.all(filePaths.map((fp) => window.electronAPI.readAudioFile(fp)))
     const newTracks = filePaths.map((filePath, i) => {
       const fileName = filePath.replace(/^.*[\\/]/, '')
       const nameWithoutExt = fileName.replace(/\.[^.]+$/, '')
-      const mimeType = getMimeType(filePath)
-      const blob = new Blob([rawDataArray[i]], { type: mimeType })
-      const audioUrl = URL.createObjectURL(blob)
-      blobUrls.push(audioUrl)
-
+      const blob = new Blob([rawDataArray[i]], { type: getMimeType(filePath) })
+      blobUrls.push(URL.createObjectURL(blob))
       return {
         id: `local_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
-        title: nameWithoutExt,
-        artist: '本地文件',
-        coverUrl: '',
-        displayCoverUrl: '',
-        audioUrl,
-        streamUrl: null,
-        filePath,
-        hasError: false
+        title: nameWithoutExt, artist: '本地文件', coverUrl: '', displayCoverUrl: '',
+        audioUrl: URL.createObjectURL(blob), streamUrl: null, filePath, hasError: false
       }
     })
-
     localTracks.value = [...localTracks.value, ...newTracks]
-
-    // 如果当前不在本地歌单，切过去
-    if (currentPlaylistId.value !== LOCAL_PLAYLIST_ID) {
-      currentPlaylistId.value = LOCAL_PLAYLIST_ID
-    }
-
-    if (!currentTrack.value) {
-      switchPlaylist(LOCAL_PLAYLIST_ID)
-    }
+    if (currentPlaylistId.value !== LOCAL_PLAYLIST_ID) currentPlaylistId.value = LOCAL_PLAYLIST_ID
+    if (!currentTrack.value) switchPlaylist(LOCAL_PLAYLIST_ID)
   }
-
-  // ---- 删除歌单 ----
 
   async function removePlaylist(playlistId) {
     await window.electronAPI.deletePlaylist(playlistId)
@@ -378,63 +579,88 @@ export function usePlayer() {
 
   async function removeSong(bvid) {
     await window.electronAPI.deleteSong(bvid)
-    // 从内存中移除
     const idx = allBiliSongs.value.findIndex(s => s.id === bvid)
     if (idx !== -1) allBiliSongs.value.splice(idx, 1)
-    // 如果删除的是当前播放的歌曲，停止并尝试切下一首
     if (currentTrack.value?.id === bvid) {
       audio.value?.pause()
-      if (activeTrackList.value.length > 0) {
-        loadTrack(0)
-      } else {
-        currentTrack.value = null
-        currentTrackIndex.value = -1
-      }
+      if (activeTrackList.value.length > 0) loadTrack(0)
+      else { currentTrack.value = null; currentTrackIndex.value = -1 }
     }
     statusMessage.value = '歌曲已删除'
     setTimeout(() => { statusMessage.value = '' }, 2000)
   }
 
-  // ---- 生命周期 ----
+  // ---- 自定义歌单 ----
+
+  async function loadCustomPlaylists() {
+    customPlaylists.value = await window.electronAPI.getCustomPlaylists()
+    // 加载所有自定义歌单的歌曲到对应的显示列表
+    for (const pl of customPlaylists.value) {
+      if (!pl._songs) {
+        pl._songs = await window.electronAPI.getCustomPlaylistSongs(pl.id)
+      }
+    }
+  }
+
+  async function createCustomPlaylist(name) {
+    await window.electronAPI.createCustomPlaylist(name)
+    await loadCustomPlaylists()
+  }
+
+  async function deleteCustomPlaylistById(id) {
+    await window.electronAPI.deleteCustomPlaylist(id)
+    await loadCustomPlaylists()
+    if (currentPlaylistId.value === id) switchPlaylist(ALL_PLAYLIST_ID)
+  }
+
+  async function addToCustomPlaylist(playlistId, track) {
+    await window.electronAPI.addSongToCustomPlaylist(playlistId, {
+      id: track.id, title: track.title, artist: track.artist,
+      coverUrl: track.coverUrl || track.displayCoverUrl || '',
+      duration: track.duration || 0, cid: track.cid || 0
+    })
+    await loadCustomPlaylists()
+    statusMessage.value = '已添加到歌单'
+    setTimeout(() => { statusMessage.value = '' }, 2000)
+  }
+
+  function getCustomPlaylistTracks(playlistId) {
+    const pl = customPlaylists.value.find(p => p.id === playlistId)
+    if (!pl?._songs) return []
+    return pl._songs.map(s => ({
+      id: s.bvid, title: s.title, artist: s.artist,
+      coverUrl: s.cover_url, displayCoverUrl: s.cover_url,
+      duration: s.duration, cid: s.cid,
+      streamUrl: `http://127.0.0.1:${proxyPort}/stream?bvid=${encodeURIComponent(s.bvid)}&cid=${s.cid}`,
+      audioUrl: null, hasError: false
+    }))
+  }
+
+  // ---- Lifecycle ----
 
   onMounted(async () => {
     initAudio()
-    try {
-      proxyPort = await window.electronAPI.getProxyPort()
-    } catch { /* 无网络时代理不可用 */ }
+    loadOffsets()
+    try { proxyPort = await window.electronAPI.getProxyPort() } catch { /* */ }
     await restoreFromDB()
   })
 
   onUnmounted(() => {
     clearStallTimer()
-    if (audio.value) {
-      audio.value.pause()
-      audio.value.src = ''
-      audio.value = null
-    }
+    if (audio.value) { audio.value.pause(); audio.value.src = ''; audio.value = null }
     blobUrls.forEach((url) => URL.revokeObjectURL(url))
   })
 
   return {
-    // 状态
-    activeTrackList,     // ★ 当前歌单的歌曲（替代原 playlist）
-    biliPlaylists,       // ★ 所有 B 站歌单
-    localTracks,         // ★ 本地歌曲（用于判断"本地文件"标签是否显示）
-    currentPlaylistId,   // ★ 当前选中的歌单 ID
-    activePlaylistName,  // ★ 当前歌单名称
-    currentTrack,
-    currentTrackIndex,
+    activeTrackList, biliPlaylists, localTracks, currentPlaylistId, activePlaylistName,
+    currentTrack, currentTrackIndex,
     isPlaying, currentTime, duration, volume, isMuted,
     isRestoring, isSyncing, statusMessage,
-
-    // 操作
+    currentLyrics, currentLyricsSource, lyricSource, currentSongOffset, coverColors, coverBase64,
     togglePlay, play, pause, nextTrack, prevTrack,
     seek, setVolume, toggleMute, formatTime, loadTrack,
-    addTracksFromPaths,
-    syncBiliPlaylist,
-    switchPlaylist,      // ★ 切换歌单
-    removePlaylist,      // ★ 删除歌单
-    removeSong,          // ★ 删除单曲
-    restoreFromDB
+    addTracksFromPaths, syncBiliPlaylist, switchPlaylist, removePlaylist, removeSong,
+    loadExternalLrc, saveOffset, changeLyricSource,
+    customPlaylists, createCustomPlaylist, deleteCustomPlaylistById, addToCustomPlaylist, loadCustomPlaylists
   }
 }
